@@ -55,3 +55,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 @media(max-width:1000px){.product-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:700px){html{scroll-padding-top:126px}.header{min-height:118px;height:auto}.header .brand-logo{width:130px;height:68px}.header-actions{gap:4px}.header-actions .icon-button,.cart-button{min-width:36px;min-height:36px}.campaign{height:320px}.campaign .hero-product{width:70%;height:76%}.brand-strip{padding:13px 4%}.brand-strip a{font-size:13px}.catalog{padding:30px 4% 55px;scroll-margin-top:126px}.product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 12px}.product-visual{aspect-ratio:4/5}.product-title{font-size:14px}.product-card .product-price{font-size:13px}.order-card{grid-template-columns:1fr auto;gap:10px;padding:16px}.order-card>.button{grid-column:1/-1;justify-content:center}.order-card strong{justify-self:end}.order-status{justify-self:start}.orders-top{grid-template-columns:1fr auto}.orders-logo{display:none}.orders-top .button{padding:10px;font-size:11px}.order-detail{padding:16px}}
 @media(max-width:700px){.order-actions{grid-column:1/-1;justify-content:stretch}.order-actions .button{flex:1}.order-card>.order-detail{padding:16px}.order-detail li{align-items:flex-start}}
+
+/* Keep white/light swatches visible against the storefront background. */
+.variant-buttons.colors .color-swatch>span,.cart-swatch{box-shadow:inset 0 0 0 1px #0003}
+.variant-buttons.colors .color-swatch[aria-pressed=true]>span{outline:1px solid #454545;outline-offset:3px;transform:none}
+/* Keep the product search input free of a focus frame. */
+.catalog-toolbar .search input:focus,.catalog-toolbar .search input:focus-visible{outline:none;box-shadow:none}

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../lib/auth'
 import { deliverySchema } from '../lib/delivery'
 import AuthForm from './AuthForm'
+import { orderMessage, whatsappUrl } from '../lib/whatsapp'
 
 const money = value => new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS' }).format(value)
 const dollars = value => new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'USD' }).format(value)
@@ -59,7 +60,7 @@ export default function CheckoutFlow({ items, onBack, onBusy }) {
     }
     setFieldErrors({}); setDraft(parsed.data); setError(''); setDelivery(parsed.data)
   }
-  async function pay() {
+  async function confirmOrder() {
     if (lock.current || !ready || uncertain) return
     lock.current = true; setBusy(true); onBusy(true); setError('')
     try {
@@ -77,22 +78,21 @@ export default function CheckoutFlow({ items, onBack, onBusy }) {
           // Ante una respuesta perdida no repetir automáticamente un POST no idempotente.
           if (failure instanceof TypeError || failure instanceof SyntaxError) {
             setUncertain(true)
-            throw new Error('No pudimos confirmar si se creó el pedido. No repitas el pago: consultá a la tienda antes de volver a intentar.', { cause: failure })
+            throw new Error('No pudimos confirmar si se creó el pedido. No repitas el pedido: consultá a la tienda antes de volver a intentar.', { cause: failure })
           }
           throw failure
         }
         // La RPC fija el tipo de cambio y los importes ARS. Se muestran antes de redirigir.
         return
       }
-      const result = await jsonRequest('/api/v1/checkout', { order_id: current.id })
-      window.location.assign(result.init_point)
-    } catch (failure) { setError(failure.message || 'No pudimos iniciar el pago. Volvé a intentar.') }
+      window.location.assign(whatsappUrl(orderMessage(current, items, delivery)))
+    } catch (failure) { setError(failure.message || 'No pudimos abrir WhatsApp. Volvé a intentar.') }
     finally { lock.current = false; setBusy(false); onBusy(false) }
   }
 
   if (!user) return <><p>Iniciá sesión para continuar con tu pedido. Tu carrito se conserva.</p><AuthForm /></>
   return <div className="checkout-flow" aria-busy={busy}>
-    <p className="eyebrow">Carrito → <strong>{delivery ? 'Revisión' : 'Datos de entrega'}</strong> → Mercado Pago</p>
+    <p className="eyebrow">Carrito → <strong>{delivery ? 'Revisión' : 'Datos de entrega'}</strong> → WhatsApp</p>
     {error && <p className="auth-message" role="alert">{error}</p>}
     {!options ? <><p>Cargando opciones de entrega…</p>{error && <button className="text-button" onClick={() => setLoad(value => value + 1)}>Reintentar</button>}</> : !delivery ?
       <form className="product-form" onSubmit={review} noValidate>
@@ -114,10 +114,10 @@ export default function CheckoutFlow({ items, onBack, onBusy }) {
         {delivery.method === 'pickup' ? <Pickup option={order?.order_delivery || option} /> : <p>{delivery.street} {delivery.street_number} {delivery.apartment}<br />{delivery.postal_code} · {delivery.city} · {delivery.province}<br />{delivery.instructions}</p>}
         <dl className="account-details"><dt>Productos (precio base USD)</dt><dd>{dollars(subtotalUsd)}</dd><dt>Envío (ARS)</dt><dd>{money(order?.shipping_cost ?? shipping)}</dd>
           {order && <><dt>Subtotal convertido (ARS)</dt><dd>{money(order.subtotal)}</dd><dt>Total a pagar (ARS)</dt><dd><strong>{money(order.total)}</strong></dd></>}</dl>
-        {!order && <p className="auth-message">Cotizá el pedido para ver el importe exacto en ARS antes de ir a Mercado Pago.</p>}
+        {!order && <p className="auth-message">Cotizá el pedido para revisar el total en ARS. El pago y la entrega se coordinan por WhatsApp.</p>}
         {order && <p className="auth-message">{Number(order.fx_rate) > 0 ? `Cotización MEP aplicada: ${new Intl.NumberFormat('es-AR').format(Number(order.fx_rate))} ARS/USD. ` : ''}El total de este pedido queda fijo.</p>}
-        {order && <p className="auth-message">Pedido pendiente: {order.id}. Si el pago falla, podés reintentar con este mismo pedido.</p>}
-        <button className="button dark" disabled={busy || !ready || uncertain} onClick={pay}>{busy ? 'Procesando…' : order ? 'Pagar con Mercado Pago' : 'Cotizar pedido en ARS'}</button>
+        {order && <p className="auth-message">Pedido pendiente: {order.id}. Todavía no está pagado. Coordiná la compra por WhatsApp.</p>}
+        <button className="button dark" disabled={busy || !ready || uncertain} onClick={confirmOrder}>{busy ? 'Procesando…' : order ? 'Confirmar pedido por WhatsApp' : 'Cotizar pedido en ARS'}</button>
         {!order && <button className="text-button" disabled={busy || uncertain} onClick={() => { setValues(draft); setDelivery(null); setError('') }}>Editar entrega</button>}
       </>}
   </div>

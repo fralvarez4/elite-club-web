@@ -45,12 +45,12 @@ export default function AdminProducts() {
     } catch (cause) { setError(cause.message) } finally { setBusy(false) }
   }
   async function remove(product) {
-    if (busy || !window.confirm(`¿Eliminar ${product.name}, talle ${product.size}?`)) return
+    if (busy || !window.confirm(`¿${product.is_active === false ? 'Activar' : 'Desactivar'} ${product.name}, talle ${product.size}? Se conservará su historial.`)) return
     setBusy(true); setError(''); setMessage('')
     try {
-      await requestProducts(`/${encodeURIComponent(product.id)}`, { method: 'DELETE' })
+      await requestProducts(`/${encodeURIComponent(product.id)}`, { method: product.is_active === false ? 'POST' : 'DELETE' })
       if (editing === product.id) setEditing(null)
-      setMessage('Producto eliminado.'); setVersion(value => value + 1)
+      setMessage(product.is_active === false ? 'Producto activado. Ya está disponible en el catálogo.' : 'Producto desactivado. Se conserva su historial.'); setVersion(value => value + 1)
     } catch (cause) { setError(cause.message) } finally { setBusy(false) }
   }
   return <main className="admin-panel">
@@ -65,7 +65,7 @@ export default function AdminProducts() {
       </form>
     </section>}
     {busy && <p role="status">Cargando…</p>}
-    <div className="admin-table"><table><thead><tr><th>Producto</th><th>Marca</th><th>Talle</th><th>Tipo</th><th>Orden</th><th>Acciones</th></tr></thead>
-      <tbody>{products.map(product => <tr key={product.id}><td>{product.name}</td><td>{product.brand}</td><td>{product.size}</td><td>{product.type}</td><td>{product.sort_order}</td><td><div className="admin-actions"><button disabled={busy} onClick={() => edit(product)}>Editar</button><button disabled={busy} onClick={() => remove(product)}>Eliminar</button></div></td></tr>)}</tbody></table></div>
+    <div className="admin-table"><table><thead><tr><th>Producto</th><th>Marca</th><th>Talle</th><th>Tipo</th><th>Orden</th><th>Estado</th><th>Acciones</th></tr></thead>
+      <tbody>{products.map(product => <tr key={product.id}><td>{product.name}</td><td>{product.brand}</td><td>{product.size}</td><td>{product.type}</td><td>{product.sort_order}</td><td>{product.is_active === false ? 'Inactivo' : 'Activo'}</td><td><div className="admin-actions"><button disabled={busy} onClick={() => edit(product)}>Editar</button><button disabled={busy} onClick={() => remove(product)}>{product.is_active === false ? 'Activar' : 'Desactivar'}</button></div></td></tr>)}</tbody></table></div>
   </main>
 }

@@ -1,4 +1,4 @@
-﻿'use client'
+'use client'
 import { useLanguage, LanguageProvider, LanguageSwitcher } from '../lib/i18n'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
@@ -62,33 +62,35 @@ function Modal({ title, onClose, children, drawer = false, guardChanges = false,
   return <dialog ref={ref} className={drawer ? 'modal drawer' : 'modal'} onInputCapture={() => setDirty(true)} onChangeCapture={() => setDirty(true)} onCancel={event => { event.preventDefault(); close() }} onClick={event => { if (!guardChanges && event.target === event.currentTarget) close() }}><div className="modal-head"><h2>{title}</h2><button className="icon-button" aria-label={t("Cerrar")} onClick={close}><Icon name="close" /></button></div>{children}</dialog>
 }
 function useVariantSelection(group, initial = {}) {
-  const [color, setColor] = useState(initial.color || group.variants[0].color)
-  const [colorChosen, setColorChosen] = useState(Boolean(initial.color || initial.size))
   const [size, setSize] = useState(initial.size || (group.variants.every(v => v.size === '-') ? '-' : ''))
+  const [color, setColor] = useState(initial.size ? initial.color || '' : '')
   const variant = group.variants.find(v => v.color === color && v.size === size)
-  const photo = variant || group.variants.find(v => v.color === color) || group.variants[0]
+  const photo = variant || group.variants.find(v => (!size || v.size === size) && (!color || v.color === color)) || group.variants[0]
   function chooseColor(next) {
-    setColorChosen(true)
-    setColor(next)
-    if (!group.variants.some(v => v.color === next && v.size === size)) setSize(group.variants.every(v => v.size === '-') ? '-' : '')
+    if (size && group.variants.some(v => v.size === size && v.color === next)) setColor(next)
   }
-  return { color, colorChosen, size, variant, photo, chooseColor, setSize }
+  function chooseSize(next) {
+    if (next !== size) setColor('')
+    setSize(next)
+  }
+  return { color, size, variant, photo, chooseColor, setSize: chooseSize }
 }
 function VariantOptions({ group, products, selection, compact = false }) {
   const { t } = useLanguage()
   const oneSize = group.variants.every(v => v.size === '-')
+  const colors = [...new Set(group.variants.filter(v => v.size === selection.size).map(v => v.color))]
   return <div className={`variant-options ${compact ? 'compact' : ''}`}>
-    <fieldset aria-label={t("Colores disponibles")}><div className="variant-buttons colors">{[...new Set(group.variants.map(v => v.color))].map(color => <button className="color-swatch" type="button" key={color} aria-label={color} aria-pressed={selection.color === color} style={{ '--swatch': swatchFor(group.variants.find(v => v.color === color)) }} onClick={() => selection.chooseColor(color)}><span aria-hidden="true" /></button>)}</div></fieldset>
-    {!oneSize && selection.colorChosen && <details className="size-picker" key={selection.color} open={!selection.size}><summary>{t(selection.size ? `Talle ${selection.size}` : 'Elegir talle')}</summary><fieldset aria-label={t("Talles")}><div className="variant-buttons sizes">{sizesFor(group, products).map(size => {
-      const available = group.variants.some(v => v.color === selection.color && v.size === size)
-      return <button type="button" key={size} disabled={!available} aria-pressed={selection.size === size} aria-label={t(`Talle ${size === '-' ? t('Único') : size}${available ? '' : ' · No disponible'}`)} title={t(available ? 'Disponible' : 'No disponible en este color')} onClick={event => { selection.setSize(size); event.currentTarget.closest('details').open = false }}>{size === '-' ? t('Único') : size}</button>
+    {oneSize ? <p className="selection-help">{t('Talle Único')}</p> : <details className="size-picker" open={!selection.size}><summary>{t(selection.size ? `Talle ${selection.size}` : 'Elegir talle')}</summary><fieldset aria-label={t('Talles')}><div className="variant-buttons sizes">{sizesFor(group, products).map(size => {
+      const available = group.variants.some(v => v.size === size)
+      return <button type="button" key={size} disabled={!available} aria-pressed={selection.size === size} aria-label={t(`Talle ${size}${available ? '' : ' · No disponible'}`)} onClick={event => { selection.setSize(size); event.currentTarget.closest('details').open = false }}>{size}</button>
     })}</div></fieldset></details>}
+    {selection.size ? <fieldset aria-label={t('Colores disponibles')}><legend>{t('Elegir color')}</legend><div className="variant-buttons colors">{colors.map(color => <button className="color-swatch" type="button" key={color} aria-label={color} aria-pressed={selection.color === color} style={{ '--swatch': swatchFor(group.variants.find(v => v.size === selection.size && v.color === color)) }} onClick={() => selection.chooseColor(color)}><span aria-hidden="true" /></button>)}</div></fieldset> : <p className="selection-help">{t('Elegí primero un talle para ver los colores disponibles.')}</p>}
   </div>
 }
 function ProductPrice({ group, selection }) {
   const { language, t } = useLanguage()
   const { currency, quote } = useCurrency()
-  const variants = selection.variant ? [selection.variant] : group.variants.filter(variant => variant.color === selection.color)
+  const variants = selection.variant ? [selection.variant] : group.variants.filter(variant => (!selection.size || variant.size === selection.size) && (!selection.color || variant.color === selection.color))
   const prices = variants.map(variant => typeof variant.price === 'number' || (typeof variant.price === 'string' && variant.price.trim()) ? Number(variant.price) : NaN)
   const valid = prices.length > 0 && prices.every(price => Number.isFinite(price) && price > 0)
   const displayArs = currency === 'ARS' && quote?.rate > 0
@@ -119,7 +121,7 @@ function ProductDetail({ group, products, initial, cart, onAdd, onCart, count })
     <ProductPrice group={group} selection={selection} />
     <VariantOptions group={group} products={products} selection={selection} />
     <button className="button dark" disabled={!selection.variant || quantity >= 99} onClick={() => onAdd(selection.variant)}>{t("Agregar al carrito")} <Icon name="plus" /></button>
-    {!selection.variant && <p className="selection-help">{t("Elegí un talle disponible para agregar el producto.")}</p>}
+    {!selection.variant && <p className="selection-help">{t("Elegí el talle y después el color para agregar el producto.")}</p>}
     <div className="detail-cart-status" role="status" aria-live="polite" aria-atomic="true">{quantity > 0 && <><Icon name="check" /><span>{t(`Agregado al carrito · ${quantity} ${quantity === 1 ? 'unidad' : 'unidades'}`)}</span></>}</div>
     {quantity > 0 && <button className="detail-view-cart" onClick={onCart}>{t(`Ver carrito (${count})`)} <Icon name="arrow" /></button>}
   </div></div>
