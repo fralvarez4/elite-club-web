@@ -10,16 +10,22 @@ export async function getProducts({ clientFactory = getSupabaseClient, logger = 
       return backupProducts
     }
     let { data, error } = await client.from('products')
-      .select('id,name,size,brand,type,image,price')
+      .select('id,name,size,brand,type,image,price,stock,created_at')
       .eq('is_active', true)
       .order('sort_order', { ascending: true })
       .order('id', { ascending: true })
       .abortSignal(AbortSignal.timeout(8000))
+    if (error?.code === '42703' && error.message?.includes('created_at')) {
+      const previous = await client.from('products').select('id,name,size,brand,type,image,price,stock')
+        .eq('is_active', true).order('sort_order', { ascending: true }).order('id', { ascending: true })
+        .abortSignal(AbortSignal.timeout(8000))
+      data = previous.data; error = previous.error
+    }
     // Before migration 013, all products are still active. The admin DELETE
     // endpoint separately refuses the legacy destructive RPC in that schema.
     if (error?.code === '42703' && error.message?.includes('is_active')) {
       logger.warn('[Elite Club/products] Aplicá la migración 013 para habilitar productos inactivos.')
-      const legacy = await client.from('products').select('id,name,size,brand,type,image,price')
+      const legacy = await client.from('products').select('id,name,size,brand,type,image,price,stock,created_at')
         .order('sort_order', { ascending: true }).order('id', { ascending: true })
         .abortSignal(AbortSignal.timeout(8000))
       data = legacy.data; error = legacy.error

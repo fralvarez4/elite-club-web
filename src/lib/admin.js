@@ -37,10 +37,10 @@ export async function productInput(request) {
   if (request.headers.get('origin') !== new URL(request.url).origin) throw new AdminError(403, 'Origen no permitido.')
   if (request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json') throw new AdminError(415, 'Se requiere JSON.')
   const body = await readJsonBody(request, AdminError, 16000)
-  const fields = ['name', 'size', 'brand', 'type', 'image', 'sort_order', 'price']
+  const fields = ['name', 'size', 'brand', 'type', 'image', 'sort_order', 'price', 'stock']
   if (!body || Array.isArray(body) || Object.keys(body).some(key => !fields.includes(key))) throw new AdminError(400, 'Campos no permitidos.')
   const result = {}
-  for (const key of fields.filter(key => !['sort_order', 'price'].includes(key))) {
+  for (const key of fields.filter(key => !['sort_order', 'price', 'stock'].includes(key))) {
     if (typeof body[key] !== 'string' || !body[key].trim() || body[key].length > (key === 'image' ? 2000 : 200)) throw new AdminError(400, `Revisá el campo ${key}.`)
     result[key] = body[key].trim()
   }
@@ -48,6 +48,8 @@ export async function productInput(request) {
   if (!Number.isInteger(body.sort_order) || body.sort_order < 0 || body.sort_order > 2147483647) throw new AdminError(400, 'Orden inválido.')
   result.sort_order = body.sort_order
   if (typeof body.price !== 'number' || !Number.isFinite(body.price) || body.price <= 0) throw new AdminError(400, 'El precio debe ser un número mayor que 0.')
+  if (!Number.isInteger(body.stock) || body.stock < 0 || body.stock > 2147483647) throw new AdminError(400, 'El stock debe ser un entero mayor o igual a cero.')
+  result.stock = body.stock
   result.price = body.price
   return result
 }

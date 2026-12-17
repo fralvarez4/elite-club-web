@@ -31,5 +31,6 @@ export default function CatalogNavigation({ categories, onSelect, department }) 
         </a>)}</div>
       </div>
     </div>)}
+    <div className="nav-department" onPointerEnter={() => setOpen(null)}><button disabled={!ready} className={`nav-trigger ${department === 'New Arrivals' ? 'is-selected' : ''}`} aria-pressed={department === 'New Arrivals'} onFocus={() => setOpen(null)} onClick={() => { onSelect('New Arrivals', 'Todo'); setOpen(null) }}><span>New Arrivals</span></button></div>
   </nav>
 }

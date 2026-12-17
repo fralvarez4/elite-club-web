@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from 'react'
 
-const labels = { name: 'Nombre', price: 'Precio (USD)', size: 'Talle', brand: 'Marca', type: 'Tipo', image: 'Imagen (ruta o URL HTTPS)', sort_order: 'Orden en el catálogo' }
-const empty = { name: '', price: '', size: '', brand: '', type: '', image: '', sort_order: 0 }
+const labels = { name: 'Nombre', stock: 'Stock', price: 'Precio (USD)', size: 'Talle', brand: 'Marca', type: 'Tipo', image: 'Imagen (ruta o URL HTTPS)', sort_order: 'Orden en el catálogo' }
+const empty = { name: '', stock: 0, price: '', size: '', brand: '', type: '', image: '', sort_order: 0 }
 
 async function requestProducts(path = '', options) {
   const response = await fetch(`/api/admin/products${path}`, { cache: 'no-store', ...options })
@@ -39,7 +39,7 @@ export default function AdminProducts() {
     setBusy(true); setError(''); setMessage('')
     try {
       await requestProducts(editing === 'new' ? '' : `/${encodeURIComponent(editing)}`, {
-        method: editing === 'new' ? 'POST' : 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...values, price: Number(values.price) }),
+        method: editing === 'new' ? 'POST' : 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...values, price: Number(values.price), stock: Number(values.stock) }),
       })
       setEditing(null); setMessage('Producto guardado.'); setVersion(value => value + 1)
     } catch (cause) { setError(cause.message) } finally { setBusy(false) }
@@ -60,12 +60,12 @@ export default function AdminProducts() {
     <button className="button dark" disabled={busy} onClick={() => edit(null)}>Agregar producto</button>
     {editing && <section className="admin-editor"><h2>{editing === 'new' ? 'Agregar producto' : 'Editar producto'}</h2>
       <form className="product-form" onSubmit={save} aria-busy={busy}>
-        {Object.entries(labels).map(([key, label]) => <label key={key}>{label}<input required disabled={busy} type={['sort_order', 'price'].includes(key) ? 'number' : 'text'} min={key === 'price' ? 0.01 : key === 'sort_order' ? 0 : undefined} step={key === 'price' ? '0.01' : undefined} max={key === 'sort_order' ? 2147483647 : undefined} maxLength={key === 'image' ? 2000 : 200} value={values[key] ?? ''} onChange={event => setValues(current => ({ ...current, [key]: key === 'sort_order' ? Number(event.target.value) : event.target.value }))}/></label>)}
+        {Object.entries(labels).map(([key, label]) => <label key={key}>{label}<input required disabled={busy} type={['sort_order', 'price', 'stock'].includes(key) ? 'number' : 'text'} min={key === 'price' ? 0.01 : ['sort_order', 'stock'].includes(key) ? 0 : undefined} step={key === 'price' ? '0.01' : undefined} max={key === 'sort_order' ? 2147483647 : undefined} maxLength={key === 'image' ? 2000 : 200} value={values[key] ?? ''} onChange={event => setValues(current => ({ ...current, [key]: ['sort_order', 'stock'].includes(key) ? Number(event.target.value) : event.target.value }))}/></label>)}
         <div className="admin-actions"><button className="button dark" disabled={busy}>Guardar</button><button type="button" className="button outline" disabled={busy} onClick={() => setEditing(null)}>Cancelar</button></div>
       </form>
     </section>}
     {busy && <p role="status">Cargando…</p>}
-    <div className="admin-table"><table><thead><tr><th>Producto</th><th>Marca</th><th>Talle</th><th>Tipo</th><th>Orden</th><th>Estado</th><th>Acciones</th></tr></thead>
-      <tbody>{products.map(product => <tr key={product.id}><td>{product.name}</td><td>{product.brand}</td><td>{product.size}</td><td>{product.type}</td><td>{product.sort_order}</td><td>{product.is_active === false ? 'Inactivo' : 'Activo'}</td><td><div className="admin-actions"><button disabled={busy} onClick={() => edit(product)}>Editar</button><button disabled={busy} onClick={() => remove(product)}>{product.is_active === false ? 'Activar' : 'Desactivar'}</button></div></td></tr>)}</tbody></table></div>
+    <div className="admin-table"><table><thead><tr><th>Producto</th><th>Marca</th><th>Talle</th><th>Tipo</th><th>Orden</th><th>Stock</th><th>Estado</th><th>Acciones</th></tr></thead>
+      <tbody>{products.map(product => <tr key={product.id}><td>{product.name}</td><td>{product.brand}</td><td>{product.size}</td><td>{product.type}</td><td>{product.sort_order}</td><td>{product.stock ?? 'Sin configurar'}</td><td>{product.is_active === false ? 'Inactivo' : 'Activo'}</td><td><div className="admin-actions"><button disabled={busy} onClick={() => edit(product)}>Editar</button><button disabled={busy} onClick={() => remove(product)}>{product.is_active === false ? 'Activar' : 'Desactivar'}</button></div></td></tr>)}</tbody></table></div>
   </main>
 }

@@ -23,6 +23,7 @@ export function groupProducts(products) {
     const key = `${product.brand}|${product.type}|${model}`.toLowerCase()
     if (!groups.has(key)) groups.set(key, { ...product, name: model, variants: [], sourceIds: [] })
     const group = groups.get(key)
+    if (Number.isFinite(Date.parse(product.created_at)) && (!Number.isFinite(Date.parse(group.created_at)) || Date.parse(product.created_at) > Date.parse(group.created_at))) group.created_at = product.created_at
     const size = product.size.trim().toUpperCase() || '-'
     group.sourceIds.push(product.id)
     const existing = group.variants.find(v => v.color === color && v.size === size)
@@ -45,10 +46,10 @@ export function resolveCart(cart, groups) {
   const result = []
   for (const item of cart) {
     const product = variants.find(v => v.sourceIds.includes(item.id))
-    if (!product) continue
+    if (!product || !Number.isInteger(product.stock) || product.stock <= 0) continue
     const existing = result.find(row => row.id === product.id)
-    if (existing) existing.quantity = Math.min(99, existing.quantity + item.quantity)
-    else result.push({ id: product.id, quantity: item.quantity, product })
+    if (existing) existing.quantity = Math.min(99, product.stock, existing.quantity + item.quantity)
+    else result.push({ id: product.id, quantity: Math.min(99, product.stock, item.quantity), product })
   }
   return result
 }
